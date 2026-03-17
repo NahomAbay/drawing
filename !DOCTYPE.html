@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PowerDraft AI</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#030803;color:#ccc;font-family:'JetBrains Mono',monospace;height:100vh;overflow:hidden}
+::-webkit-scrollbar{width:4px;background:#030803}
+::-webkit-scrollbar-thumb{background:#1a2a1a;border-radius:2px}
+button,textarea,input{font-family:inherit;cursor:pointer}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes pulse-ring{0%{transform:scale(.94);opacity:.7}100%{transform:scale(1.22);opacity:0}}
+@keyframes drift{0%{transform:translateY(0)}100%{transform:translateY(-110vh)}}
+.screen{display:none;height:100vh;width:100%}
+.screen.active{display:flex}
+#splash{flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.particle{position:absolute;border-radius:50%;background:#00ff88;opacity:.1;animation:drift linear infinite}
+.ring{position:absolute;border-radius:50%;border:1px solid #00ff88;animation:pulse-ring 2.3s ease-out infinite}
+.hero{text-align:center;z-index:10;animation:fadeup .7s ease}
+.hero h1{font-size:50px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1.05}
+.green{color:#00ff88;text-shadow:0 0 40px #00ff8844}
+.tagline{color:#1e4a1e;font-size:12px;letter-spacing:1px;margin:8px 0 34px}
+.eyebrow{font-size:10px;letter-spacing:6px;color:#1a4a1a;margin-bottom:10px}
+.sbtn{background:linear-gradient(135deg,#00ff8810,#00ff8806);border:1px solid #00ff8838;border-radius:12px;padding:14px 44px;color:#00ff88;font-size:13px;font-weight:700;letter-spacing:2px;transition:all .3s;box-shadow:0 0 28px #00ff8810}
+.sbtn:hover{background:linear-gradient(135deg,#00ff8820,#00ff8810);transform:translateY(-1px);box-shadow:0 0 44px #00ff8820}
+.feat-row{display:flex;gap:26px;margin-top:40px;flex-wrap:wrap;justify-content:center}
+.feat{font-size:9px;color:#1a3a1a;display:flex;align-items:center;gap:5px}
+.feat::before{content:"◆";color:#00ff8828;font-size:7px}
+#select{flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:0}
+.sel-head{text-align:center;margin-bottom:34px;animation:fadeup .5s ease}
+.sel-head h2{font-size:25px;font-weight:800;color:#fff}
+.sel-head p{color:#2a4a2a;font-size:11px;margin-top:8px}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:660px;width:100%}
+.type-card{background:#050a05;border:1px solid #0e1e0e;border-radius:11px;padding:20px 17px;text-align:left;transition:all .2s;color:#ccc}
+.type-card:hover{transform:translateY(-2px)}
+.back-btn{margin-top:22px;background:none;border:none;color:#1a3a1a;font-size:11px;font-family:inherit}
+#main{flex-direction:column}
+.topbar{height:46px;border-bottom:1px solid #0a1a0a;display:flex;align-items:center;gap:14px;padding:0 18px;flex-shrink:0}
+.tb-space{flex:1}
+.tb-proj{display:none;align-items:center;gap:6px;font-size:10px;color:#1a4a1a}
+.tb-proj-dot{width:5px;height:5px;border-radius:50%;background:#00ff88;box-shadow:0 0 5px #00ff88}
+.exp-btn{display:none;background:#0a1a0a;border:1px solid #1a3a1a;border-radius:8px;padding:5px 14px;color:#00ff88;font-size:11px;font-weight:700;letter-spacing:1px}
+.exp-btn:hover{background:#0f2a0f}
+.new-btn{background:none;border:1px solid #0e1e0e;border-radius:8px;padding:4px 10px;color:#2a4a2a;font-size:10px}
+.workspace{flex:1;display:grid;grid-template-columns:355px 1fr;overflow:hidden}
+.chat-panel{border-right:1px solid #0a1a0a;display:flex;flex-direction:column;overflow:hidden}
+.messages{flex:1;overflow-y:auto;padding:14px 13px;display:flex;flex-direction:column;gap:13px}
+.msg{display:flex;flex-direction:column;animation:fadeup .3s ease}
+.msg.user{align-items:flex-end}
+.msg.ai{align-items:flex-start}
+.msg-meta{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.msg-av{width:14px;height:14px;border-radius:50%;background:#00ff8815;border:1px solid #00ff8835;display:flex;align-items:center;justify-content:center;font-size:8px}
+.msg-nm{color:#1a4a1a;font-size:9px;letter-spacing:1px}
+.bubble{max-width:92%;padding:9px 12px;font-size:12px;line-height:1.78;white-space:pre-wrap;word-break:break-word}
+.msg.user .bubble{background:#0a1a0a;border:1px solid #1a3a1a;color:#88cc88;border-radius:11px 11px 3px 11px}
+.msg.ai .bubble{background:#050a05;border:1px solid #0e1e0e;color:#aabba0;border-radius:3px 11px 11px 11px}
+.typing-wrap{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#050a05;border:1px solid #0e1e0e;border-radius:3px 11px 11px 11px;width:fit-content}
+.tdot{width:5px;height:5px;border-radius:50%;background:#00ff88}
+.input-area{padding:11px 13px;border-top:1px solid #0a1a0a;background:#030803}
+.input-row{display:flex;gap:7px;align-items:flex-end}
+.chat-input{flex:1;background:#050a05;border:1px solid #0e1e0e;border-radius:10px;padding:9px 11px;color:#88cc88;font-size:12px;line-height:1.5;outline:none;transition:border-color .2s;resize:none}
+.chat-input:focus{border-color:#1a3a1a}
+.chat-input::placeholder{color:#1a3a1a}
+.send-btn{background:#0a2a0a;border:1px solid #1a4a1a;border-radius:10px;padding:9px 13px;color:#00ff88;font-size:16px;flex-shrink:0;transition:all .2s}
+.send-btn:hover:not(:disabled){background:#0f3a0f}
+.send-btn:disabled{background:#050805;border-color:#0a1a0a;color:#1a3a1a;cursor:default}
+.qp-row{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.qp{background:none;border:1px solid #0a1a0a;border-radius:4px;padding:2px 7px;color:#1a3a1a;font-size:9px;font-family:inherit;transition:all .2s}
+.qp:hover{border-color:#1a3a1a;color:#2a5a2a}
+.canvas-panel{background:#020702;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.cv-header{position:absolute;top:11px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+.cv-label{color:#1a3a1a;font-size:10px;letter-spacing:2px}
+#canvas-wrap{height:100%;padding-top:38px;overflow:auto}
+.cv-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:13px;color:#1a2a1a}
+.cv-empty p{font-size:12px;text-align:center;line-height:2;max-width:210px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.87);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(8px)}
+.modal{background:#080e08;border:1px solid #1a2a1a;border-radius:15px;padding:30px;width:490px;max-width:92vw}
+.modal-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px}
+.modal-title{color:#00ff88;font-weight:800;font-size:15px;letter-spacing:2px}
+.modal-x{background:none;border:1px solid #1a2a1a;border-radius:7px;padding:5px 11px;color:#555;font-size:15px}
+.modal-x:hover{color:#aaa}
+.exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.exp-card{background:#050a05;border:1px solid #1a2a1a;border-radius:9px;padding:15px 13px;text-align:left;transition:all .2s;color:#ccc}
+.exp-card:hover{transform:translateY(-1px)}
+.etap-tip{margin-top:13px;padding:10px 13px;background:#030803;border:1px solid #0e1e0e;border-radius:8px;font-size:11px;color:#2a4a2a;line-height:1.75}
+.etap-tip strong{color:#1a3a1a}
+.toast{position:fixed;bottom:20px;right:20px;background:#0a2a0a;border:1px solid #1a4a1a;border-radius:7px;padding:9px 14px;color:#00ff88;font-size:11px;z-index:200;display:none;animation:fadeup .3s ease}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" class="screen active">
+  <div id="ptcl"></div>
+  <div style="position:absolute;inset:0;opacity:.035;pointer-events:none">
+    <svg width="100%" height="100%"><defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#00ff88" stroke-width=".5"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/><polyline points="0,80 140,80 140,200 320,200 320,310 540,310 540,420 800,420" stroke="#00ff88" stroke-width="1.5" fill="none"/></svg>
+  </div>
+  <div class="hero">
+    <div class="eyebrow">ELECTRICAL ENGINEERING AI</div>
+    <div style="position:relative;width:86px;height:86px;margin:0 auto 24px">
+      <div class="ring" style="inset:0"></div>
+      <div class="ring" style="inset:9px;animation-delay:.6s"></div>
+      <div style="position:absolute;inset:16px;background:radial-gradient(circle at 40% 40%,#00ff8812,#030803);border-radius:50%;border:1px solid #00ff8828;display:flex;align-items:center;justify-content:center">
+        <span style="font-size:26px;filter:drop-shadow(0 0 10px #00ff88)">⚡</span>
+      </div>
+    </div>
+    <h1>Power<span class="green">Draft</span> AI</h1>
+    <p class="tagline">Describe it. We draft it. Export to ETAP.</p>
+    <button class="sbtn" onclick="go('select')">START DRAFTING →</button>
+    <div class="feat-row">
+      <div class="feat">One-Line Diagrams</div>
+      <div class="feat">ETAP XML Export</div>
+      <div class="feat">IEEE/ANSI Symbols</div>
+      <div class="feat">DXF / AutoCAD</div>
+    </div>
+  </div>
+</div>
+
+<!-- SELECT -->
+<div id="select" class="screen">
+  <div class="sel-head">
+    <div class="eyebrow">SELECT DIAGRAM TYPE</div>
+    <h2>What are we building today?</h2>
+    <p>The AI will guide you through the rest</p>
+  </div>
+  <div class="type-grid" id="type-grid"></div>
+  <button class="back-btn" onclick="go('splash')">← Back</button>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="screen">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:16px;filter:drop-shadow(0 0 6px #00ff88)">⚡</span>
+      <span style="color:#fff;font-weight:800;font-size:12px;letter-spacing:2px">POWERDRAFT AI</span>
+    </div>
+    <div style="width:1px;height:20px;background:#0e1e0e"></div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#2a4a2a;letter-spacing:1px">
+      <div style="width:5px;height:5px;border-radius:50%" id="type-dot"></div>
+      <span id="type-label-top"></span>
+    </div>
+    <div class="tb-space"></div>
+    <div class="tb-proj" id="project-info">
+      <div class="tb-proj-dot"></div>
+      <span id="project-name-top"></span>
+    </div>
+    <button class="exp-btn" id="export-btn" onclick="openExport()">↓ EXPORT</button>
+    <button class="new-btn" onclick="newDiagram()">← New</button>
+  </div>
+  <div class="workspace">
+    <div class="chat-panel">
+      <div class="messages" id="messages"></div>
+      <div class="input-area">
+        <div class="input-row">
+          <textarea id="chat-input" class="chat-input" rows="2"
+            placeholder="Describe your system casually — I'll figure it out..."
+            onkeydown="handleKey(event)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+        <div class="qp-row">
+          <button class="qp" onclick="fillInput('13.8kV utility source')">13.8kV utility</button>
+          <button class="qp" onclick="fillInput('2000 KVA transformer to 480V')">2000kVA XFMR</button>
+          <button class="qp" onclick="fillInput('100HP motor')">100HP motor</button>
+          <button class="qp" onclick="fillInput('480V MCC panel')">480V MCC</button>
+          <button class="qp" onclick="fillInput('4000A main breaker')">Main breaker</button>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-panel">
+      <div class="cv-header">
+        <span class="cv-label">LIVE DIAGRAM CANVAS</span>
+        <span style="color:#00ff8830;font-size:10px" id="canvas-stats"></span>
+      </div>
+      <div id="canvas-wrap">
+        <div class="cv-empty">
+          <svg width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31" stroke="#1a2a1a" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/><text x="34" y="30" text-anchor="middle" fill="#1e3a1e" font-size="7.5" font-family="monospace">DIAGRAM</text><text x="34" y="42" text-anchor="middle" fill="#1e3a1e" font-size="7.5" font-family="monospace">CANVAS</text></svg>
+          <p>Describe your electrical system<br/>in the chat →<br/>diagram renders here live</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="overlay" id="exp-modal" style="display:none" onclick="closeExportBg(event)">
+  <div class="modal">
+    <div class="modal-hd">
+      <div><div class="modal-title">EXPORT DIAGRAM</div><div style="color:#2a4a2a;font-size:11px;margin-top:4px" id="export-project-name"></div></div>
+      <button class="modal-x" onclick="closeExport()">✕</button>
+    </div>
+    <div class="exp-grid" id="export-grid"></div>
+    <div class="etap-tip">💡 <strong>ETAP Import:</strong> File → Import → XML → select your file → all equipment loads automatically. Ready for Load Flow, Short Circuit and Arc Flash.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPES=[
+  {id:"oneline",label:"One-Line Diagram",icon:"━",desc:"Single-line power system overview",color:"#00ff88"},
+  {id:"threeline",label:"Three-Line Diagram",icon:"≡",desc:"Detailed 3-phase representation",color:"#00cfff"},
+  {id:"schematic",label:"Schematic Diagram",icon:"⊞",desc:"Control & protection schematic",color:"#ff9f43"},
+  {id:"panel",label:"Panel Schedule",icon:"▦",desc:"Circuit breaker panel layout",color:"#ff6b9d"},
+  {id:"riser",label:"Riser Diagram",icon:"↑",desc:"Vertical distribution layout",color:"#a29bfe"},
+  {id:"custom",label:"Custom / Other",icon:"✦",desc:"Describe your own diagram type",color:"#ffeaa7"},
+];
+
+// ⚠️ PASTE YOUR ANTHROPIC API KEY BELOW
+const API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
+
+const SYSTEM_PROMPT=`You are PowerDraft AI, an expert electrical engineering assistant. Help users build IEEE/ANSI electrical diagrams through natural conversation.
+
+Accept informal language. Ask ONE question at a time. Use checkmarks to confirm data.
+
+Collect for One-Line Diagram:
+1. Utility: voltage kV, fault kA or MVAsc
+2. Transformers: KVA, primary/secondary kV, impedance %, connection
+3. Buses: voltage kV, ampere rating, name
+4. Breakers: frame, trip, interrupt kA
+5. Loads: motors HP, panels kVA, name
+
+When you have utility + transformer + bus + load, say "Generating your diagram..." then output this EXACT format on one line:
+
+<DIAGRAM_DATA>{"type":"oneline","projectName":"Project Name","utility":{"id":"U1","voltage_kv":13.8,"fault_kva":500000},"transformers":[{"id":"T1","name":"Main XFMR","kva":2000,"primary_kv":13.8,"secondary_kv":0.48,"impedance_pct":5.75,"connection":"Delta-Y"}],"buses":[{"id":"B1","name":"480V MCC","voltage_kv":0.48,"rating_amps":4000}],"breakers":[{"id":"CB1","bus":"B1","name":"Main CB","frame_amps":4000,"trip_amps":3200,"interrupt_ka":85}],"cables":[],"loads":[{"id":"L1","bus":"B1","name":"Motor-1","type":"motor","kw":75,"kvar":35,"hp":100}],"generators":[]}</DIAGRAM_DATA>
+
+After the tag write: "Diagram is live on the canvas. Click EXPORT to save."`;
+
+let curType=null,history=[],network=null,busy=false;
+
+document.addEventListener("DOMContentLoaded",()=>{buildParticles();buildTypeGrid();});
+
+function buildParticles(){
+  const c=document.getElementById("ptcl");
+  for(let i=0;i<24;i++){
+    const d=document.createElement("div");d.className="particle";
+    const s=Math.random()*2.5+.5;
+    d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;bottom:-8px;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*14}s`;
+    c.appendChild(d);
+  }
+}
+
+function buildTypeGrid(){
+  const g=document.getElementById("type-grid");
+  TYPES.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.className="type-card";
+    b.style.animation=`fadeup .5s ${i*.07}s ease both`;
+    b.innerHTML=`<div style="font-size:21px;margin-bottom:9px;color:${t.color}">${t.icon}</div><div style="font-weight:700;font-size:12px;margin-bottom:4px">${t.label}</div><div style="color:#2a4a2a;font-size:10px;line-height:1.5">${t.desc}</div><div style="height:1px;margin-top:11px;background:linear-gradient(to right,${t.color}30,transparent)"></div>`;
+    b.onmouseenter=()=>{b.style.borderColor=t.color+"44";b.style.background=t.color+"07"};
+    b.onmouseleave=()=>{b.style.borderColor="#0e1e0e";b.style.background="#050a05"};
+    b.onclick=()=>startChat(t);
+    g.appendChild(b);
+  });
+}
+
+function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+
+function startChat(type){
+  curType=type;history=[];network=null;
+  document.getElementById("type-dot").style.background=type.color;
+  document.getElementById("type-label-top").textContent=type.label.toUpperCase();
+  document.getElementById("project-info").style.display="none";
+  document.getElementById("export-btn").style.display="none";
+  document.getElementById("canvas-stats").textContent="";
+  document.getElementById("messages").innerHTML="";
+  resetCanvas();go("main");
+  addMessage("ai",`Hello! I'm PowerDraft AI.\n\nLet's build your ${type.label}. Describe your electrical system any way you like — casual is totally fine.\n\nTo start: What's your utility source voltage? (e.g. "13.8kV" or "we have a 480V service")`);
+  setTimeout(()=>document.getElementById("chat-input").focus(),80);
+}
+
+function newDiagram(){history=[];network=null;go("select");}
+
+function addMessage(role,text){
+  history.push({role:role==="ai"?"assistant":"user",content:text});
+  const box=document.getElementById("messages");
+  const d=document.createElement("div");
+  d.className=`msg ${role}`;
+  d.innerHTML=role==="ai"
+    ?`<div class="msg-meta"><div class="msg-av">⚡</div><span class="msg-nm">POWERDRAFT AI</span></div><div class="bubble">${esc(text)}</div>`
+    :`<div class="bubble">${esc(text)}</div>`;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+
+function showTyping(){
+  const box=document.getElementById("messages");
+  const d=document.createElement("div");
+  d.id="typing";d.className="msg ai";
+  d.innerHTML=`<div class="typing-wrap"><div class="tdot" style="animation:blink 1.1s 0s ease infinite"></div><div class="tdot" style="animation:blink 1.1s .2s ease infinite"></div><div class="tdot" style="animation:blink 1.1s .4s ease infinite"></div></div>`;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+function hideTyping(){document.getElementById("typing")?.remove();}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");}
+function fillInput(t){document.getElementById("chat-input").value=t;document.getElementById("chat-input").focus();}
+function handleKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}}
+
+async function sendMessage(){
+  const inp=document.getElementById("chat-input");
+  const txt=inp.value.trim();
+  if(!txt||busy)return;
+  inp.value="";
+  addMessage("user",txt);
+  busy=true;document.getElementById("send-btn").disabled=true;showTyping();
+
+  const raw=history.filter((m,i)=>!(i===0&&m.role==="assistant")).map(m=>({role:m.role,content:m.content}));
+  const clean=[];
+  for(const m of raw){
+    if(!clean.length&&m.role==="assistant")continue;
+    if(clean.length&&clean[clean.length-1].role===m.role){clean[clean.length-1].content+="\n"+m.content;}
+    else clean.push({...m});
+  }
+  if(!clean.length)clean.push({role:"user",content:txt});
+
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "x-api-key":API_KEY,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-calls":"true"
+      },
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1024,
+        system:SYSTEM_PROMPT+(curType?`\n\nDiagram type: ${curType.label}`:""),
+        messages:clean
+      })
+    });
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${res.status}`);}
+    const data=await res.json();
+    let reply=(data.content||[]).map(b=>b.text||"").join("");
+    const m=reply.match(/<DIAGRAM_DATA>([\s\S]*?)<\/DIAGRAM_DATA>/);
+    if(m){
+      try{network=JSON.parse(m[1].trim());renderDiagram(network);updateTopbar();}
+      catch(e){console.error("JSON parse error:",e);}
+      reply=reply.replace(/<DIAGRAM_DATA>[\s\S]*?<\/DIAGRAM_DATA>/g,"\n✅ Diagram rendered on canvas →");
+    }
+    hideTyping();addMessage("ai",reply.trim());
+  }catch(err){
+    hideTyping();
+    addMessage("ai","⚠️ Error: "+err.message+"\n\nMake sure your API key is set correctly at the top of the file.");
+  }
+  busy=false;document.getElementById("send-btn").disabled=false;inp.focus();
+}
+
+function updateTopbar(){
+  if(!network)return;
+  document.getElementById("project-name-top").textContent=network.projectName||"Untitled";
+  document.getElementById("project-info").style.display="flex";
+  document.getElementById("export-btn").style.display="block";
+  document.getElementById("canvas-stats").textContent=` · ${network.buses?.length||0} buses · ${network.loads?.length||0} loads`;
+}
+
+function resetCanvas(){
+  document.getElementById("canvas-wrap").innerHTML=`<div class="cv-empty"><svg width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31" stroke="#1a2a1a" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/><text x="34" y="30" text-anchor="middle" fill="#1e3a1e" font-size="7.5" font-family="monospace">DIAGRAM</text><text x="34" y="42" text-anchor="middle" fill="#1e3a1e" font-size="7.5" font-family="monospace">CANVAS</text></svg><p>Describe your electrical system<br/>in the chat →<br/>diagram renders here live</p></div>`;
+}
+
+function renderDiagram(net){
+  if(!net?.buses?.length){resetCanvas();return;}
+  const buses=net.buses,W=Math.max(860,buses.length*230+160),H=520,BY=235;
+  let s=`<svg id="live-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:'JetBrains Mono',monospace;display:block"><defs><filter id="gw"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for(let i=0;i<20;i++)s+=`<line x1="0" y1="${i*30}" x2="${W}" y2="${i*30}" stroke="#0a1a0a" stroke-width=".5"/>`;
+  for(let i=0;i<=Math.ceil(W/30);i++)s+=`<line x1="${i*30}" y1="0" x2="${i*30}" y2="${H}" stroke="#0a1a0a" stroke-width=".5"/>`;
+  const sp=W/(buses.length+1);
+  if(net.utility){s+=`<g transform="translate(${sp},54)"><line x1="0" y1="0" x2="0" y2="112" stroke="#00cfff" stroke-width="2" stroke-dasharray="5,3"/><circle cx="0" cy="-22" r="24" stroke="#00cfff" stroke-width="2" fill="#001520" filter="url(#gw)"/><text x="0" y="-25" text-anchor="middle" fill="#00cfff" font-size="14" font-weight="bold">~</text><text x="0" y="-12" text-anchor="middle" fill="#00cfff" font-size="7">UTIL</text><text x="30" y="-22" fill="#00cfff" font-size="9" font-weight="bold">${net.utility.voltage_kv}kV</text>${net.utility.fault_kva?`<text x="30" y="-11" fill="#224" font-size="7">${(net.utility.fault_kva/1000).toFixed(0)} MVAsc</text>`:""}</g>`;}
+  (net.transformers||[]).forEach((t,i)=>{
+    const x=((i+1)/(buses.length+1))*W;
+    s+=`<g transform="translate(${x},143)"><line x1="0" y1="-93" x2="0" y2="-23" stroke="#ff9f43" stroke-width="2"/><circle cx="0" cy="-12" r="13" stroke="#ff9f43" stroke-width="2" fill="#1a0a00" filter="url(#gw)"/><circle cx="0" cy="9" r="13" stroke="#ff9f43" stroke-width="2" fill="#1a0a00" filter="url(#gw)"/><line x1="0" y1="22" x2="0" y2="54" stroke="#ff9f43" stroke-width="2"/><rect x="17" y="-18" width="80" height="44" rx="3" fill="#0a0500" stroke="#2a1500" stroke-width="1"/><text x="23" y="-6" fill="#ff9f43" font-size="9" font-weight="bold">${t.id}</text><text x="23" y="5" fill="#aa7733" font-size="7">${t.kva}kVA</text><text x="23" y="15" fill="#aa7733" font-size="7">${t.primary_kv}/${t.secondary_kv}kV</text><text x="23" y="26" fill="#664422" font-size="7">Z=${t.impedance_pct}%</text></g>`;
+  });
+  buses.forEach((bus,i)=>{
+    const x=((i+1)/(buses.length+1))*W,vc=bus.voltage_kv>=13?"#ff4757":bus.voltage_kv>=1?"#ff9f43":"#00ff88";
+    const loads=(net.loads||[]).filter(l=>l.bus===bus.id),cbs=(net.breakers||[]).filter(b=>b.bus===bus.id);
+    s+=`<g><line x1="${x}" y1="197" x2="${x}" y2="${BY-4}" stroke="${vc}" stroke-width="2" opacity=".6"/><rect x="${x-76}" y="${BY}" width="152" height="9" rx="2" fill="${vc}" filter="url(#gw)"/><rect x="${x-72}" y="${BY-30}" width="144" height="26" rx="3" fill="#050505" stroke="${vc}30"/><text x="${x}" y="${BY-18}" text-anchor="middle" fill="#ddd" font-size="9" font-weight="bold">${bus.name}</text><text x="${x}" y="${BY-5}" text-anchor="middle" fill="${vc}" font-size="7.5">${bus.voltage_kv}kV · ${bus.rating_amps}A</text>`;
+    cbs.forEach((cb,bi)=>{const cbx=x-22+bi*46;s+=`<g transform="translate(${cbx},${BY+24})"><line x1="0" y1="-16" x2="0" y2="0" stroke="#00cfff" stroke-width="1.5"/><rect x="-9" y="0" width="18" height="14" rx="2" stroke="#00cfff" stroke-width="1.5" fill="#001520"/><line x1="0" y1="14" x2="0" y2="23" stroke="#00cfff" stroke-width="1.5"/><text x="0" y="-19" text-anchor="middle" fill="#00cfff" font-size="6">${cb.id}</text><text x="0" y="33" text-anchor="middle" fill="#005577" font-size="6">${cb.trip_amps}A</text></g>`;});
+    loads.forEach((ld,li)=>{const lx=x-26+li*30,ly=BY+85,isM=ld.type==="motor";s+=`<g transform="translate(${lx},${ly})"><line x1="0" y1="-30" x2="0" y2="0" stroke="#a29bfe" stroke-width="1.5"/>${isM?`<circle cx="0" cy="17" r="17" stroke="#a29bfe" stroke-width="1.5" fill="#0a0015"/><text x="0" y="22" text-anchor="middle" fill="#a29bfe" font-size="12" font-weight="bold">M</text>`:`<rect x="-13" y="0" width="26" height="18" stroke="#a29bfe" stroke-width="1.5" fill="#0a0015" rx="2"/><text x="0" y="13" text-anchor="middle" fill="#a29bfe" font-size="9">▦</text>`}<text x="0" y="${isM?46:32}" text-anchor="middle" fill="#7777aa" font-size="6">${(ld.name||"").substring(0,10)}</text><text x="0" y="${isM?56:42}" text-anchor="middle" fill="#4a4a6a" font-size="6">${ld.kw}kW${ld.hp?" / "+ld.hp+"HP":""}</text></g>`;});
+    if(i<buses.length-1){const nx=((i+2)/(buses.length+1))*W;s+=`<line x1="${x+76}" y1="${BY+4}" x2="${nx-76}" y2="${BY+4}" stroke="#1a2a1a" stroke-width="2" stroke-dasharray="6,4"/>`;}
+    s+=`</g>`;
+  });
+  s+=`<g transform="translate(14,${H-22})">`;
+  [["#00cfff","Utility"],["#ff9f43","Transformer"],["#ff4757","HV≥13kV"],["#ff9f43","MV"],["#00ff88","LV<1kV"],["#00cfff","Breaker"],["#a29bfe","Load"]].forEach(([c,l],i)=>{s+=`<rect x="${i*102}" y="-7" width="10" height="7" fill="${c}" rx="1" opacity=".7"/><text x="${i*102+14}" y="0" fill="#2a3a2a" font-size="7">${l}</text>`;});
+  s+=`</g>`;
+  if(net.projectName)s+=`<text x="${W-12}" y="14" text-anchor="end" fill="#1a2a1a" font-size="8.5">${net.projectName}</text>`;
+  s+=`</svg>`;
+  document.getElementById("canvas-wrap").innerHTML=`<div style="width:100%;height:100%;overflow:auto">${s}</div>`;
+}
+
+function openExport(){
+  if(!network)return;
+  document.getElementById("export-project-name").textContent=network.projectName||"Untitled";
+  const fmts=[
+    {id:"dxf",icon:"📐",name:"DXF / DWG",sub:"AutoCAD compatible",note:"Opens in AutoCAD, BricsCAD, ZWCAD",color:"#00cfff"},
+    {id:"etap",icon:"⚡",name:"ETAP XML",sub:"Direct ETAP import",note:"All params for LF, SC & Arc Flash",color:"#00ff88"},
+    {id:"svg",icon:"🖼",name:"SVG Vector",sub:"Scalable vector",note:"For reports and presentations",color:"#ff9f43"},
+    {id:"json",icon:"{}",name:"JSON Data",sub:"Raw network data",note:"For developers & custom tools",color:"#a29bfe"},
+  ];
+  document.getElementById("export-grid").innerHTML=fmts.map(f=>`<button class="exp-card" onclick="doExport('${f.id}')" style="border-color:#1a2a1a" onmouseover="this.style.borderColor='${f.color}44'" onmouseout="this.style.borderColor='#1a2a1a'"><div style="font-size:20px;margin-bottom:7px">${f.icon}</div><div style="font-weight:700;font-size:13px;margin-bottom:2px;color:${f.color}">${f.name}</div><div style="color:#555;font-size:11px">${f.sub}</div><div style="color:#2a3a2a;font-size:10px;margin-top:7px;border-top:1px solid #0e1e0e;padding-top:6px">${f.note}</div></button>`).join("");
+  document.getElementById("exp-modal").style.display="flex";
+}
+function closeExport(){document.getElementById("exp-modal").style.display="none";}
+function closeExportBg(e){if(e.target===document.getElementById("exp-modal"))closeExport();}
+
+function doExport(fmt){
+  const nm=(network?.projectName||"PowerDraft").replace(/\s+/g,"_");
+  if(fmt==="dxf"){
+    let dxf="0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+    (network.buses||[]).forEach((b,i)=>{const x=i*220;dxf+=`0\nLINE\n8\nBUSBAR\n10\n${x-65}\n20\n0\n30\n0\n11\n${x+65}\n21\n0\n31\n0\n0\nTEXT\n8\nLABELS\n10\n${x}\n20\n20\n30\n0\n40\n6\n1\n${b.name} (${b.voltage_kv}kV)\n`;});
+    (network.transformers||[]).forEach((t,i)=>{const x=i*220+110,y=80;dxf+=`0\nCIRCLE\n8\nXFMR\n10\n${x}\n20\n${y+15}\n30\n0\n40\n14\n0\nTEXT\n8\nLABELS\n10\n${x+20}\n20\n${y}\n30\n0\n40\n5\n1\n${t.id} ${t.kva}kVA\n`;});
+    dxf+="0\nENDSEC\n0\nEOF";
+    dl(dxf,`${nm}.dxf`,"application/dxf");showToast("DXF downloaded ✓");
+  }else if(fmt==="etap"){
+    const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<!-- PowerDraft AI | ETAP: File > Import > XML -->\n<ETAPProject version="21.0" name="${network.projectName||'PowerDraft'}">\n  <ProjectInfo><n>${network.projectName}</n><Date>${new Date().toISOString()}</Date><Engineer>PowerDraft AI</Engineer></ProjectInfo>\n  <PowerGrid>\n    ${network.utility?`<UtilitySource id="${network.utility.id}"><Voltage_kV>${network.utility.voltage_kv}</Voltage_kV><FaultKVA>${network.utility.fault_kva}</FaultKVA></UtilitySource>`:""}\n    ${(network.transformers||[]).map(t=>`<Transformer id="${t.id}"><n>${t.name}</n><KVA>${t.kva}</KVA><PrimaryKV>${t.primary_kv}</PrimaryKV><SecondaryKV>${t.secondary_kv}</SecondaryKV><ImpedancePct>${t.impedance_pct}</ImpedancePct></Transformer>`).join("\n    ")}\n    ${(network.buses||[]).map(b=>`<Bus id="${b.id}"><n>${b.name}</n><NominalKV>${b.voltage_kv}</NominalKV><RatingAmps>${b.rating_amps}</RatingAmps></Bus>`).join("\n    ")}\n    ${(network.breakers||[]).map(c=>`<CircuitBreaker id="${c.id}"><n>${c.name}</n><BusID>${c.bus}</BusID><FrameAmps>${c.frame_amps}</FrameAmps><TripAmps>${c.trip_amps}</TripAmps><InterruptKA>${c.interrupt_ka}</InterruptKA></CircuitBreaker>`).join("\n    ")}\n    ${(network.loads||[]).map(l=>`<Load id="${l.id}"><n>${l.name}</n><BusID>${l.bus}</BusID><Type>${l.type}</Type><KW>${l.kw}</KW><KVAR>${l.kvar}</KVAR>${l.hp?`<HP>${l.hp}</HP>`:""}</Load>`).join("\n    ")}\n  </PowerGrid>\n  <AnalysisReady><LoadFlow>true</LoadFlow><ShortCircuit>true</ShortCircuit><ArcFlash>true</ArcFlash></AnalysisReady>\n</ETAPProject>`;
+    dl(xml,`${nm}_ETAP.xml`,"application/xml");showToast("ETAP XML downloaded ✓");
+  }else if(fmt==="svg"){
+    const el=document.getElementById("live-svg");
+    if(el){dl(el.outerHTML,`${nm}.svg`,"image/svg+xml");showToast("SVG downloaded ✓");}
+    else showToast("Generate a diagram first");
+  }else if(fmt==="json"){
+    dl(JSON.stringify(network,null,2),`${nm}_data.json`,"application/json");showToast("JSON downloaded ✓");
+  }
+}
+
+function dl(content,filename,mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2800);}
+</script>
+</body>
+</html>
+```
+
+---
+
+**Steps to save and use:**
+1. Copy all the code above
+2. Open **Notepad**
+3. Paste it in
+4. Click **File → Save As**
+5. Name it `PowerDraftAI.html`
+6. In the **Save as type** dropdown, select **All Files**
+7. Click Save
+8. Find the file and open it in **Chrome or Edge**
+
+**Important:** Find the line near the top that says:
+```
+const API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
